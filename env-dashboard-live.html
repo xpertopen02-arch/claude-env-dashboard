@@ -26,13 +26,23 @@ button[hidden]{display:none}
 button.small{display:block;margin-top:6px;padding:3px 10px;font-size:.8rem}
 .stat.wide{flex:1;min-width:220px}
 .ver{font-size:.8rem;font-weight:400;color:var(--muted);margin-left:8px}
-.sites,.log{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.sites h2{font-size:1rem;margin:0 0 8px}
-.sites table{width:100%;border-collapse:collapse;font-size:.9rem}
-.sites th,.sites td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.sites th{color:var(--muted);font-size:.78rem;font-weight:600}
-.sites tr:last-child td{border-bottom:0}
-.sites a{color:var(--accent)}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line)}
+.tab{background:transparent;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 16px;font-size:.95rem}
+.tab.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.vtitle{font-size:1.05rem;margin:0}
+.vnote{color:var(--muted);font-size:.85rem;margin:4px 0 14px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.vcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;color:inherit;text-decoration:none}
+.vcard:hover{border-color:var(--accent)}
+.vcard.gone{opacity:.65}
+.thumb{position:relative;aspect-ratio:16/9;background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.8rem;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .no{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:8px;text-align:center}
+.thumb.noimg .no{display:flex}
+.vbody{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.vname{font-size:.92rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.vmeta{color:var(--muted);font-size:.8rem;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .st{font-size:.72rem;padding:1px 7px;border-radius:999px;border:1px solid var(--ok);color:var(--ok);white-space:nowrap}
 .st.gone{border-color:var(--muted);color:var(--muted)}
 .log summary{cursor:pointer;font-weight:600;font-size:.95rem}
@@ -70,6 +80,13 @@ code{font-size:.85em}
     <p class="sub" id="sub"></p>
   </header>
 
+  <div class="tabs" role="tablist">
+    <button class="tab on" role="tab" data-tab="main" aria-selected="true">현황</button>
+    <button class="tab" role="tab" data-tab="videos" id="tabVideos" aria-selected="false">학습한 영상</button>
+  </div>
+
+  <div id="paneMain">
+
   <section class="load" id="drop">
     <p>다른 파일로 보려면 <b>환경구축-할일.md</b>, <b>완료기록.md</b>, <b>학습한-사이트.md</b>를 함께 고르거나 끌어다 놓으세요.</p>
     <button id="pick">파일 고르기</button>
@@ -95,17 +112,20 @@ code{font-size:.85em}
 
   <section class="grid" id="grid"></section>
   <section class="done" id="done" hidden><h2 id="doneTitle">완료한 것</h2><ul id="doneList"></ul></section>
-  <section class="sites" id="sites" hidden>
-    <h2 id="sitesTitle">학습한 사이트</h2>
-    <table><thead><tr><th>번호</th><th>제목</th><th>채널</th><th>분석일</th><th>상태</th></tr></thead><tbody id="siteRows"></tbody></table>
-  </section>
   <details class="log" id="log" hidden><summary>변경 기록</summary><div id="logBody"></div></details>
   <p class="empty" id="noNew" hidden>3일 이내에 새로 생긴 항목이 없어요.</p>
   <p class="empty" id="empty">파일을 불러오면 현황이 보여요.</p>
+  </div>
+
+  <div id="paneVideos" hidden>
+    <h2 class="vtitle" id="sitesTitle">학습한 영상</h2>
+    <p class="vnote">영상 썸네일은 YouTube에서 불러와요(인터넷 필요). 영상은 재생하지 않고, 누르면 새 탭에서 열려요.</p>
+    <div class="vgrid" id="siteRows"></div>
+  </div>
 </div>
 
 <!--DATA-->
-<script>window.ENV_DATA = {"todo":{"name":"환경구축-할일.md","text":"# 최적의 Claude Code 환경 구축 — 할 일 모음\n\n자료를 분석하면서 아직 하지 않은 일만 모아 두는 목록입니다. 끝난 항목은 지웁니다. 중복되는 항목은 하나로 합칩니다.\n\n## 출처\n- [S1] 개발잔데 못 따라가겠어요, 「클로드 업무 자동화 왕초보부터 실전까지 완벽 정리」 https://www.youtube.com/watch?v=O6G6B7rNFBs (`sources/01-*.md`)\n- [S2] 정기적 자동화, 「30일동안 제일 좋았던 클로드의 새 기능 11가지」 https://www.youtube.com/watch?v=BnwVu1rffGM (`sources/02-*.md`)\n\n## 1. 보안과 개인정보 (가장 먼저)\n- [ ] 클라우드 세션이나 프로젝트를 쓰면 파일 복사본이 GitHub에 올라가니, 올려도 되는 파일인지 먼저 확인하기 [S2]\n- [ ] 아티팩트를 '링크가 있는 모든 사용자'로 공개하기 전에 내용 확인하기. 업무 데이터가 있으면 이메일 초대로만 공유하기 [S1]\n\n## 2. 기본 설정\n- [ ] 모델과 effort를 작업 난이도에 맞추기. 단순 작업은 Sonnet에 medium이면 충분 [S1]\n- [ ] 가끔 `/doctor`(설치, 설정 점검)와 `/skill-doctor`(안 쓰는 스킬 점검) 실행하기 [S2]\n- [ ] 단축키 목록(Ctrl+/) 한 번 훑어 두기 [S2]\n\n## 3. 작업 습관\n- [ ] 작업 전에 \"이 폴더에 어떤 파일이 있는지 알려 줘\"로 먼저 파악하게 하기 [S1]\n- [ ] 원본은 그대로 두고 결과는 새 파일로 받기. 첫 결과는 반드시 직접 검증하기 [S1]\n- [ ] 사용량(세션 한도, 주간 한도)을 수시로 확인하기. 여러 채팅을 동시에 돌리면 빨리 줄어듦. '제한 초기화' 쿠폰은 주간 한도가 찼을 때를 위해 아껴 두기 [S1][S2]\n- [ ] 채팅이 쌓이면 목록의 묶기와 정렬로 정리하고, 끝난 채팅은 보관하기 [S2]\n- [ ] 유용한 명령 익히기: `/recap`(진행 요약), `/rewind`(되돌리기), `/insights`(사용 패턴 분석), `/advisor`(막힐 때만, 사용량이 더 듦) [S2]\n\n## 3-1. 세션 나눠 쓰기\n- [ ] 긴 작업 중 궁금한 점은 사이드 채팅(`/btw`)으로 묻기. 저장되지 않으니 중요한 답은 바로 옮겨 두기 [S2]\n- [ ] 두 결과를 비교할 때는 화면 나누기 쓰기 (Alt+클릭, 또는 오른쪽 클릭 → Open in → Split view) [S2]\n\n## 4. 스킬\n- [ ] 새로 성공한 작업은 \"지금까지 한 작업을 스킬로 만들어 줘\"로 저장하고 내용 검토하기 [S1]\n\n## 5. 커넥터\n- [ ] 실제로 쓰는 서비스만 연결하기 (후보: Google Sheets, Drive, Gmail, 캘린더, Slack, Notion). 지금은 Claude Docs만 연결됨 [S1]\n- [ ] 연결한 뒤에는 읽기 작업부터 시험하기 [S1]\n\n## 6. 자동화 (예약 작업)\n- [ ] 순서 기억하기: 한 번 해 보기 → 스킬로 저장 → 예약으로 자동 실행 [S1]\n- [ ] '이 컴퓨터 필요'는 로컬 파일을 쓰는 작업에만 켜기 (PC가 꺼져 있으면 실행되지 않음) [S1]\n\n## 7. 아티팩트 (선택)\n- [ ] Slides(PPT, PDF로 내보내기)와 Docs로 문서나 발표 자료 하나 만들어 보기 [S2]\n\n## 8. 선택 (필요할 때)\n- [ ] Claude Code 프로젝트(베타): 장기 작업이면 공통 규칙을 한 번 적어 모든 채팅에 적용하기 [S2]\n- [ ] 클라우드 세션: 노트북을 덮어도 계속돼야 하는 일에 쓰기 (GitHub 연결 필요, 사용량 큼) [S2]\n- [ ] 모드: 원하는 UI나 동작을 말로 설명해 만들기 (예: 긴 작업이 끝나면 알림) [S2]\n","modified":1795611754070.6963},"done":{"name":"완료기록.md","text":"# 완료 기록\n\n`환경구축-할일.md`에서 끝낸 항목을 지울 때 이곳으로 옮깁니다. 대시보드가 완료 개수를 셀 때 이 파일을 읽습니다.\n\n- [x] 권한 모드 수동 고정 (2026-11-24)\n- [x] 비밀 키 차단 훅 (2026-11-24)\n- [x] 외부 모드 없음 확인 (2026-11-24)\n- [x] 원격 조종 자동 켜기 꺼짐 (2026-11-24)\n- [x] 데스크톱 앱 설치와 로그인 (2026-11-24)\n- [x] `~/.claude/CLAUDE.md` 공통 규칙 (2026-11-24)\n- [x] 출력 스타일 Concise (2026-11-24)\n- [x] 작업 중 잠들지 않게 하기 (2026-11-24)\n- [x] 양식 / 결과물 / 처리 완료 폴더 (2026-11-24)\n- [x] 하위 세션 3개로 일 나누기 (2026-11-24)\n- [x] marketing-skills 끄기 (2026-11-24)\n- [x] 3단계 흐름 스킬(three-step-study) (2026-11-24)\n- [x] 주간 점검 예약 작업 (월 09:00) (2026-11-24)\n- [x] 진행 현황 대시보드 (2026-11-24)\n- [x] 분석 전 중복 확인 (`학습한-사이트.md`) (2026-11-25)\n- [x] 실시간 대시보드 (`결과물/env-dashboard-live.html`) (2026-11-25)\n- [x] 예약 작업 '지금 실행'으로 시험하고 실행 기록 확인 (주간 점검, 성공) (2026-11-25)\n- [x] 외부 스킬·플러그인 출처 점검: 모두 만든 사람 확인됨, 외부 MCP 서버 없음 (2026-11-25)\n- [x] 공식 스킬 목록 확인: Anthropic 스킬 14개 동기화됨, 추가 설치할 것 없음 (2026-11-25)\n- [x] 계정 설정: 대화를 학습에 쓰는 설정 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 위치 메타데이터 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 메모리 민감한 주제 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: Claude 지침에 규칙 넣기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 채팅 검색·참조와 메모리 생성 켜기 (사용자 확인) (2026-11-25)\n- [x] 컨텍스트 카드 확인 (사용자 확인) (2026-11-25)\n- [x] marketing-skills 플러그인 완전 제거 (2026-11-25)\n","modified":1795613191647.3845},"sites":{"name":"학습한-사이트.md","text":"# 학습한 사이트\n\n분석한 영상과 사이트를 모아 두는 목록입니다. 새 자료를 받으면 분석을 시작하기 전에 **주소**(영상은 `v=` 뒤 11자리)를 이 표와 비교합니다. 대시보드가 이 파일을 읽어서 보여 줍니다.\n\n상태: **반영됨**은 결과가 `환경구축-할일.md`에 들어간 자료, **삭제됨**은 처음부터 다시 시작하면서 결과를 지운 자료입니다. 삭제됨 자료를 다시 받으면 \"예전에 분석했다가 지운 자료\"라고 알립니다.\n\n| 번호 | 제목 | 채널 | 주소 | 분석일 | 상태 |\n|---|---|---|---|---|---|\n| S1 | 클로드 업무 자동화 왕초보부터 실전까지 완벽 정리 | 개발잔데 못 따라가겠어요 | https://www.youtube.com/watch?v=O6G6B7rNFBs | 2026-11-24 | 반영됨 |\n| S2 | 30일동안 제일 좋았던 클로드의 새 기능 11가지 | 정기적 자동화 | https://www.youtube.com/watch?v=BnwVu1rffGM | 2026-11-24 | 반영됨 |\n| - | Claude 2.0 데스크탑 새 기능 13가지 | - | https://www.youtube.com/watch?v=zO68MQmfvcA | 2026-11-24 | 삭제됨 |\n| - | 클로드 설치부터 VS Code 연결까지 | - | https://www.youtube.com/watch?v=-HgwN27N-To | 2026-11-24 | 삭제됨 |\n| - | 클로드 코드 800시간 쓰고 남은 스킬 6개 | - | https://www.youtube.com/watch?v=UClLUoGaCxU | 2026-11-24 | 삭제됨 |\n","modified":1795613098455.3564},"changelog":{"name":"CHANGELOG.md","text":"# 변경 기록\n\n버전 규칙: `app`은 대시보드 기능의 버전입니다. 기능을 바꿀 때 `version.json`의 `app`을 올리고 아래에 적습니다. 새 기능은 가운데 숫자(1.1.0 → 1.2.0), 고침은 마지막 숫자(1.1.0 → 1.1.1)를 올립니다.\n`dataBuild`는 데이터를 대시보드에 채울 때마다 `build-data.js`가 1씩 올리는 번호입니다. 직접 고치지 않습니다.\n\n## 1.1.0 (2026-11-25)\n- 버전 표시와 변경 기록 추가\n- 스킬과 기능 목록에 '적용 대기 중인 것과 실행 방법' 추가\n- 학습한 사이트 목록 추가 (`학습한-사이트.md`)\n- 중복된 안내 문구 정리, 안내 메시지 색 오류 고침\n- '새것만 보기'에서 새 항목이 없을 때 안내 문구 추가\n\n## 1.0.0 (2026-11-25)\n- 할 일과 완료 목록을 읽는 대시보드 (파일 고르기, 끌어다 놓기, 다시 읽기)\n- 데이터를 페이지 안에 넣어 열자마자 보이게 함 (`build-data.js`)\n- 날짜가 3일 이내인 항목에 NEW 표시와 '새것만 보기'\n- 치트시트, 계정 설정 안내서, 스킬과 기능 목록 링크\n","modified":1795613205952.6199},"version":{"app":"1.1.0","dataBuild":5},"generatedAt":1795613221047};</script>
+<script>window.ENV_DATA = {"todo":{"name":"환경구축-할일.md","text":"# 최적의 Claude Code 환경 구축 — 할 일 모음\n\n자료를 분석하면서 아직 하지 않은 일만 모아 두는 목록입니다. 끝난 항목은 지웁니다. 중복되는 항목은 하나로 합칩니다.\n\n## 출처\n- [S1] 개발잔데 못 따라가겠어요, 「클로드 업무 자동화 왕초보부터 실전까지 완벽 정리」 https://www.youtube.com/watch?v=O6G6B7rNFBs (`sources/01-*.md`)\n- [S2] 정기적 자동화, 「30일동안 제일 좋았던 클로드의 새 기능 11가지」 https://www.youtube.com/watch?v=BnwVu1rffGM (`sources/02-*.md`)\n- [S3] Metics Media, 「Claude AI 초보자를 위한 완벽 가이드」 https://www.youtube.com/watch?v=9oJySubZRSA (`sources/03-*.md`)\n\n## 1. 보안과 개인정보 (가장 먼저)\n- [ ] 클라우드 세션이나 프로젝트를 쓰면 파일 복사본이 GitHub에 올라가니, 올려도 되는 파일인지 먼저 확인하기 [S2]\n- [ ] 아티팩트를 '링크가 있는 모든 사용자'로 공개하기 전에 내용 확인하기. 업무 데이터가 있으면 이메일 초대로만 공유하기 [S1]\n- [ ] 기억에 남기고 싶지 않은 민감한 대화는 시크릿 채팅(새 채팅의 유령 아이콘)으로 하기. 메모리에 추가되지 않고 모델 학습에도 쓰이지 않으며, 닫으면 대화가 사라짐 [S3] [추가 2026-11-25]\n\n## 2. 기본 설정\n- [ ] 모델과 effort를 작업 난이도에 맞추기. 단순 작업은 Sonnet에 medium이면 충분. 강한 모델과 높은 effort는 사용량을 빨리 쓰니 복잡하고 중요한 작업에만 [S1][S3]\n- [ ] 가끔 `/doctor`(설치, 설정 점검)와 `/skill-doctor`(안 쓰는 스킬 점검) 실행하기 [S2]\n- [ ] 단축키 목록(Ctrl+/) 한 번 훑어 두기 [S2]\n\n## 3. 작업 습관\n- [ ] 작업 전에 \"이 폴더에 어떤 파일이 있는지 알려 줘\"로 먼저 파악하게 하기 [S1]\n- [ ] 원본은 그대로 두고 결과는 새 파일로 받기. 첫 결과는 반드시 직접 검증하기 [S1]\n- [ ] 사용량(세션 한도, 주간 한도)을 수시로 확인하기. 여러 채팅을 동시에 돌리면 빨리 줄어듦. '제한 초기화' 쿠폰은 주간 한도가 찼을 때를 위해 아껴 두기. 한도에 닿아도 데이터는 사라지지 않고 채워질 때까지 기다리면 됨 [S1][S2][S3]\n- [ ] 채팅이 쌓이면 목록의 묶기와 정렬로 정리하고, 끝난 채팅은 보관하기 [S2]\n- [ ] 유용한 명령 익히기: `/recap`(진행 요약), `/rewind`(되돌리기), `/insights`(사용 패턴 분석), `/advisor`(막힐 때만, 사용량이 더 듦) [S2]\n\n## 3-1. 세션 나눠 쓰기\n- [ ] 긴 작업 중 궁금한 점은 사이드 채팅(`/btw`)으로 묻기. 저장되지 않으니 중요한 답은 바로 옮겨 두기 [S2]\n- [ ] 두 결과를 비교할 때는 화면 나누기 쓰기 (Alt+클릭, 또는 오른쪽 클릭 → Open in → Split view) [S2]\n\n## 4. 스킬\n- [ ] 새로 성공한 작업은 \"지금까지 한 작업을 스킬로 만들어 줘\"로 저장하고 내용 검토하기 [S1]\n\n## 5. 커넥터\n- [ ] 실제로 쓰는 서비스만 연결하기 (후보: Google Sheets, Drive, Gmail, 캘린더, Slack, Notion). 지금은 Claude Docs만 연결됨 [S1]\n- [ ] 연결한 뒤에는 읽기 작업부터 시험하기 [S1]\n- [ ] 커넥터를 연결할 때 나오는 권한 화면에서 접근 항목을 읽고, 끌 수 있는 것은 끄기(읽기 위주로 시작). 연결이 덜 됐으면 커넥터 관리에서 '연결'을 다시 누르기 [S3] [추가 2026-11-25]\n\n## 6. 자동화 (예약 작업)\n- [ ] 순서 기억하기: 한 번 해 보기 → 스킬로 저장 → 예약으로 자동 실행 [S1]\n- [ ] '이 컴퓨터 필요'는 로컬 파일을 쓰는 작업에만 켜기 (PC가 꺼져 있으면 실행되지 않음) [S1]\n\n## 7. 아티팩트 (선택)\n- [ ] Slides(PPT, PDF로 내보내기)와 Docs로 문서나 발표 자료 하나 만들어 보기 [S2]\n\n## 8. 선택 (필요할 때)\n- [ ] Claude Code 프로젝트(베타): 장기 작업이면 공통 규칙을 한 번 적어 모든 채팅에 적용하기 [S2]\n- [ ] 클라우드 세션: 노트북을 덮어도 계속돼야 하는 일에 쓰기 (GitHub 연결 필요, 사용량 큼) [S2]\n- [ ] 모드: 원하는 UI나 동작을 말로 설명해 만들기 (예: 긴 작업이 끝나면 알림) [S2]\n- [ ] Cowork(데스크톱 앱, 유료 플랜): 쓴다면 지루한 작업이 든 폴더 하나만 연결하고, 첫 실행은 수동 승인으로. '모두 건너뛰기'는 쓰지 않고 익숙해진 뒤 자동 승인으로 완화. Claude Code와는 별개 기능 [S3] [추가 2026-11-25]\n- [ ] claude.ai 프로젝트: 가장 중요한 주제로 하나 만들어 파일 2개와 지침을 넣기. 그 안의 모든 채팅이 같은 자료를 씀 (위의 'Claude Code 프로젝트(베타)'와는 다른 기능) [S3] [추가 2026-11-25]\n- [ ] 모바일 앱 설치: 계정, 채팅, 프로젝트, 메모리가 동기화됨. 사진 찍어 묻기, 음성, 긴 작업 완료 알림이 유용 [S3] [추가 2026-11-25]\n- [ ] 다른 AI(ChatGPT 등)의 기억 가져오기 — 쓰던 경우만. 설정 → 메모리에서 가져오기. 실험 단계라 일부가 틀릴 수 있으니 가져온 뒤 메모리를 읽고 고치고, 가져오기 전에 민감한 정보가 없는지 확인 [S3] [추가 2026-11-25]\n","modified":1795615486938.7295},"done":{"name":"완료기록.md","text":"# 완료 기록\n\n`환경구축-할일.md`에서 끝낸 항목을 지울 때 이곳으로 옮깁니다. 대시보드가 완료 개수를 셀 때 이 파일을 읽습니다.\n\n- [x] 권한 모드 수동 고정 (2026-11-24)\n- [x] 비밀 키 차단 훅 (2026-11-24)\n- [x] 외부 모드 없음 확인 (2026-11-24)\n- [x] 원격 조종 자동 켜기 꺼짐 (2026-11-24)\n- [x] 데스크톱 앱 설치와 로그인 (2026-11-24)\n- [x] `~/.claude/CLAUDE.md` 공통 규칙 (2026-11-24)\n- [x] 출력 스타일 Concise (2026-11-24)\n- [x] 작업 중 잠들지 않게 하기 (2026-11-24)\n- [x] 양식 / 결과물 / 처리 완료 폴더 (2026-11-24)\n- [x] 하위 세션 3개로 일 나누기 (2026-11-24)\n- [x] marketing-skills 끄기 (2026-11-24)\n- [x] 3단계 흐름 스킬(three-step-study) (2026-11-24)\n- [x] 주간 점검 예약 작업 (월 09:00) (2026-11-24)\n- [x] 진행 현황 대시보드 (2026-11-24)\n- [x] 분석 전 중복 확인 (`학습한-사이트.md`) (2026-11-25)\n- [x] 실시간 대시보드 (`결과물/env-dashboard-live.html`) (2026-11-25)\n- [x] 예약 작업 '지금 실행'으로 시험하고 실행 기록 확인 (주간 점검, 성공) (2026-11-25)\n- [x] 외부 스킬·플러그인 출처 점검: 모두 만든 사람 확인됨, 외부 MCP 서버 없음 (2026-11-25)\n- [x] 공식 스킬 목록 확인: Anthropic 스킬 14개 동기화됨, 추가 설치할 것 없음 (2026-11-25)\n- [x] 계정 설정: 대화를 학습에 쓰는 설정 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 위치 메타데이터 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 메모리 민감한 주제 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: Claude 지침에 규칙 넣기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 채팅 검색·참조와 메모리 생성 켜기 (사용자 확인) (2026-11-25)\n- [x] 컨텍스트 카드 확인 (사용자 확인) (2026-11-25)\n- [x] marketing-skills 플러그인 완전 제거 (2026-11-25)\n","modified":1795613191647.3845},"sites":{"name":"학습한-사이트.md","text":"# 학습한 사이트\n\n분석한 영상과 사이트를 모아 두는 목록입니다. 새 자료를 받으면 분석을 시작하기 전에 **주소**(영상은 `v=` 뒤 11자리)를 이 표와 비교합니다. 대시보드가 이 파일을 읽어서 보여 줍니다.\n\n상태: **반영됨**은 결과가 `환경구축-할일.md`에 들어간 자료, **삭제됨**은 처음부터 다시 시작하면서 결과를 지운 자료입니다. 삭제됨 자료를 다시 받으면 \"예전에 분석했다가 지운 자료\"라고 알립니다.\n\n| 번호 | 제목 | 채널 | 주소 | 분석일 | 상태 |\n|---|---|---|---|---|---|\n| S1 | 클로드 업무 자동화 왕초보부터 실전까지 완벽 정리 | 개발잔데 못 따라가겠어요 | https://www.youtube.com/watch?v=O6G6B7rNFBs | 2026-11-24 | 반영됨 |\n| S2 | 30일동안 제일 좋았던 클로드의 새 기능 11가지 | 정기적 자동화 | https://www.youtube.com/watch?v=BnwVu1rffGM | 2026-11-24 | 반영됨 |\n| S3 | The Ultimate Beginner's Guide to Claude AI (한국어 더빙: Claude AI 초보자를 위한 완벽 가이드) | Metics Media | https://www.youtube.com/watch?v=9oJySubZRSA | 2026-11-25 | 반영됨 |\n| - | Claude 2.0 데스크탑 새 기능 13가지 | - | https://www.youtube.com/watch?v=zO68MQmfvcA | 2026-11-24 | 삭제됨 |\n| - | 클로드 설치부터 VS Code 연결까지 | - | https://www.youtube.com/watch?v=-HgwN27N-To | 2026-11-24 | 삭제됨 |\n| - | 클로드 코드 800시간 쓰고 남은 스킬 6개 | - | https://www.youtube.com/watch?v=UClLUoGaCxU | 2026-11-24 | 삭제됨 |\n","modified":1795615487171.4724},"changelog":{"name":"CHANGELOG.md","text":"# 변경 기록\n\n버전 규칙: `app`은 대시보드 기능의 버전입니다. 기능을 바꿀 때 `version.json`의 `app`을 올리고 아래에 적습니다. 새 기능은 가운데 숫자(1.1.0 → 1.2.0), 고침은 마지막 숫자(1.1.0 → 1.1.1)를 올립니다.\n`dataBuild`는 데이터를 대시보드에 채울 때마다 `build-data.js`가 1씩 올리는 번호입니다. 직접 고치지 않습니다.\n\n## 1.2.0 (2026-11-25)\n- 대시보드를 '현황'과 '학습한 영상' 두 탭으로 나눔\n- 학습한 영상을 썸네일 카드로 모아 보기 (반영됨과 삭제됨 구분, 새 영상은 NEW)\n- 사이트 표를 카드로 교체\n\n## 1.1.0 (2026-11-25)\n- 버전 표시와 변경 기록 추가\n- 스킬과 기능 목록에 '적용 대기 중인 것과 실행 방법' 추가\n- 학습한 사이트 목록 추가 (`학습한-사이트.md`)\n- 중복된 안내 문구 정리, 안내 메시지 색 오류 고침\n- '새것만 보기'에서 새 항목이 없을 때 안내 문구 추가\n\n## 1.0.0 (2026-11-25)\n- 할 일과 완료 목록을 읽는 대시보드 (파일 고르기, 끌어다 놓기, 다시 읽기)\n- 데이터를 페이지 안에 넣어 열자마자 보이게 함 (`build-data.js`)\n- 날짜가 3일 이내인 항목에 NEW 표시와 '새것만 보기'\n- 치트시트, 계정 설정 안내서, 스킬과 기능 목록 링크\n","modified":1795615556355.059},"version":{"app":"1.2.0","dataBuild":7},"generatedAt":1795615556477};</script>
 <!--/DATA-->
 <script>
 // 파일 내용은 이 브라우저 안에서만 읽고, 어디에도 보내지 않습니다.
@@ -154,26 +174,42 @@ function renderLog(text) {
   }
   $('log').hidden = !any;
 }
+// 영상 ID: YouTube 주소에서 11자리 ID만 뽑아 쓴다(그 밖의 주소는 썸네일 없이 글자 카드로 보여 줌)
+function videoId(url) {
+  try { const u = new URL(url); let id = u.hostname === 'youtu.be' ? u.pathname.slice(1) : (/(^|.)youtube.com$/.test(u.hostname) ? u.searchParams.get('v') : null); return id && /^[w-]{11}$/.test(id) ? id : null; } catch (e) { return null; }
+}
 function renderSites() {
   const rows = state.sites ? parseSites(state.sites.text) : [];
-  const body = $('siteRows'); body.replaceChildren();
+  const box = $('siteRows'); box.replaceChildren();
   rows.forEach(r => {
-    const tr = document.createElement('tr'), td = () => tr.appendChild(document.createElement('td'));
-    td().textContent = r.no;
-    const t = td();
-    if (isNew(r.date)) t.append(newBadge());
-    if (/^https:\/\//.test(r.url)) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = r.title; t.append(a); }
-    else t.append(document.createTextNode(r.title));
-    td().textContent = r.channel;
-    td().textContent = r.date;
-    const s = td(), b = document.createElement('span'); b.className = 'st' + (r.status === '반영됨' ? '' : ' gone'); b.textContent = r.status; s.append(b);
-    body.append(tr);
+    const id = videoId(r.url), safe = /^https:///.test(r.url);
+    const card = document.createElement(safe ? 'a' : 'div'); card.className = 'vcard' + (r.status === '반영됨' ? '' : ' gone');
+    if (safe) { card.href = r.url; card.target = '_blank'; card.rel = 'noopener noreferrer'; }
+    const th = document.createElement('div'); th.className = 'thumb';
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = id ? '썸네일을 불러오지 못했어요' : '썸네일 없음';
+    th.append(no);
+    if (id) {
+      const img = document.createElement('img'); img.loading = 'lazy'; img.alt = ''; img.referrerPolicy = 'no-referrer';
+      img.onerror = () => { img.remove(); th.classList.add('noimg'); };
+      img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; th.prepend(img);
+    } else th.classList.add('noimg');
+    const body = document.createElement('div'); body.className = 'vbody';
+    const name = document.createElement('div'); name.className = 'vname'; if (isNew(r.date)) name.append(newBadge()); name.append(document.createTextNode(r.title));
+    const meta = document.createElement('div'); meta.className = 'vmeta';
+    const s = document.createElement('span'); s.className = 'st' + (r.status === '반영됨' ? '' : ' gone'); s.textContent = (r.no && r.no !== '-' ? r.no + ' · ' : '') + r.status;
+    meta.append(s, document.createTextNode([r.channel !== '-' ? r.channel : '', r.date].filter(Boolean).join(' · ')));
+    body.append(name, meta); card.append(th, body); box.append(card);
   });
   const kept = rows.filter(r => r.status === '반영됨').length;
   $('nSites').textContent = rows.length;
-  $('sitesTitle').textContent = `학습한 사이트 (${rows.length}개, 반영됨 ${kept}개)`;
-  $('sites').hidden = !rows.length;
+  $('tabVideos').textContent = rows.length ? `학습한 영상 (${rows.length})` : '학습한 영상';
+  $('sitesTitle').textContent = `학습한 영상 ${rows.length}개 (반영됨 ${kept}개, 삭제됨 ${rows.length - kept}개)`;
 }
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.tab === name; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
+  $('paneMain').hidden = name !== 'main'; $('paneVideos').hidden = name !== 'videos';
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
 
 // NEW 기준: 항목에 적힌 날짜가 3일 이내. 할 일은 [추가 YYYY-MM-DD], 완료는 끝의 (YYYY-MM-DD)
 const NEW_DAYS = 3;
