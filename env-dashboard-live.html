@@ -22,6 +22,22 @@ button.ghost{background:transparent;color:var(--accent)}
 button[hidden]{display:none}
 .msg{font-size:.85rem;color:var(--warn);width:100%;margin:0}
 .msg:empty{display:none}
+.msg.info{color:var(--muted)}
+button.small{display:block;margin-top:6px;padding:3px 10px;font-size:.8rem}
+.stat.wide{flex:1;min-width:220px}
+.ver{font-size:.8rem;font-weight:400;color:var(--muted);margin-left:8px}
+.sites,.log{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.sites h2{font-size:1rem;margin:0 0 8px}
+.sites table{width:100%;border-collapse:collapse;font-size:.9rem}
+.sites th,.sites td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.sites th{color:var(--muted);font-size:.78rem;font-weight:600}
+.sites tr:last-child td{border-bottom:0}
+.sites a{color:var(--accent)}
+.st{font-size:.72rem;padding:1px 7px;border-radius:999px;border:1px solid var(--ok);color:var(--ok);white-space:nowrap}
+.st.gone{border-color:var(--muted);color:var(--muted)}
+.log summary{cursor:pointer;font-weight:600;font-size:.95rem}
+.log h3{font-size:.92rem;margin:12px 0 4px}
+.log ul{margin:0}
 .summary{display:flex;flex-wrap:wrap;gap:12px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:130px}
 .stat b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
@@ -50,12 +66,12 @@ code{font-size:.85em}
 <body>
 <div class="wrap">
   <header>
-    <h1>Claude 환경 구축 현황</h1>
-    <p class="sub" id="sub">할 일 파일을 불러오면 현재 상태를 보여 줍니다.</p>
+    <h1>Claude 환경 구축 현황 <span class="ver" id="ver"></span></h1>
+    <p class="sub" id="sub"></p>
   </header>
 
   <section class="load" id="drop">
-    <p><b>환경구축-할일.md</b>와 <b>완료기록.md</b>를 함께 고르거나 이곳에 끌어다 놓으세요. 두 파일은 <code>D:\Claude\261124_Claude study</code>에 있어요.</p>
+    <p>다른 파일로 보려면 <b>환경구축-할일.md</b>, <b>완료기록.md</b>, <b>학습한-사이트.md</b>를 함께 고르거나 끌어다 놓으세요.</p>
     <button id="pick">파일 고르기</button>
     <button id="reload" class="ghost" hidden>다시 읽기</button>
     <input id="file" type="file" accept=".md,text/markdown,text/plain" multiple hidden>
@@ -66,8 +82,9 @@ code{font-size:.85em}
     <div class="stat"><b id="nDone">0</b><span>완료</span></div>
     <div class="stat"><b id="nLeft">0</b><span>남은 항목</span></div>
     <div class="stat"><b id="nSelf">0</b><span>직접 확인</span></div>
-    <div class="stat"><b id="nNew">0</b><span>NEW (할 일 · 완료)</span><br><button class="ghost" id="onlyNew" style="margin-top:6px;padding:3px 10px;font-size:.8rem">새것만 보기</button></div>
-    <div class="stat" style="flex:1;min-width:220px"><span id="pctText">진행률 0%</span><div class="bar"><i id="pctBar"></i></div></div>
+    <div class="stat"><b id="nNew">0</b><span>NEW (할 일 · 완료)</span><button class="ghost small" id="onlyNew">새것만 보기</button></div>
+    <div class="stat"><b id="nSites">0</b><span>학습한 사이트</span></div>
+    <div class="stat wide"><span id="pctText">진행률 0%</span><div class="bar"><i id="pctBar"></i></div></div>
   </section>
 
   <nav class="docs" aria-label="문서">
@@ -78,16 +95,24 @@ code{font-size:.85em}
 
   <section class="grid" id="grid"></section>
   <section class="done" id="done" hidden><h2 id="doneTitle">완료한 것</h2><ul id="doneList"></ul></section>
-  <p class="empty" id="empty">아직 불러온 파일이 없어요.</p>
+  <section class="sites" id="sites" hidden>
+    <h2 id="sitesTitle">학습한 사이트</h2>
+    <table><thead><tr><th>번호</th><th>제목</th><th>채널</th><th>분석일</th><th>상태</th></tr></thead><tbody id="siteRows"></tbody></table>
+  </section>
+  <details class="log" id="log" hidden><summary>변경 기록</summary><div id="logBody"></div></details>
+  <p class="empty" id="noNew" hidden>3일 이내에 새로 생긴 항목이 없어요.</p>
+  <p class="empty" id="empty">파일을 불러오면 현황이 보여요.</p>
 </div>
 
 <!--DATA-->
-<script>window.ENV_DATA = {"todo":{"name":"환경구축-할일.md","text":"# 최적의 Claude Code 환경 구축 — 할 일 모음\n\n자료를 분석하면서 아직 하지 않은 일만 모아 두는 목록입니다. 끝난 항목은 지웁니다. 중복되는 항목은 하나로 합칩니다.\n\n## 출처\n- [S1] 개발잔데 못 따라가겠어요, 「클로드 업무 자동화 왕초보부터 실전까지 완벽 정리」 https://www.youtube.com/watch?v=O6G6B7rNFBs (`sources/01-*.md`)\n- [S2] 정기적 자동화, 「30일동안 제일 좋았던 클로드의 새 기능 11가지」 https://www.youtube.com/watch?v=BnwVu1rffGM (`sources/02-*.md`)\n\n## 1. 보안과 개인정보 (가장 먼저)\n- [ ] 클라우드 세션이나 프로젝트를 쓰면 파일 복사본이 GitHub에 올라가니, 올려도 되는 파일인지 먼저 확인하기 [S2]\n- [ ] 아티팩트를 '링크가 있는 모든 사용자'로 공개하기 전에 내용 확인하기. 업무 데이터가 있으면 이메일 초대로만 공유하기 [S1]\n\n## 2. 기본 설정\n- [ ] 모델과 effort를 작업 난이도에 맞추기. 단순 작업은 Sonnet에 medium이면 충분 [S1]\n- [ ] 가끔 `/doctor`(설치, 설정 점검)와 `/skill-doctor`(안 쓰는 스킬 점검) 실행하기 [S2]\n- [ ] 단축키 목록(Ctrl+/) 한 번 훑어 두기 [S2]\n\n## 3. 작업 습관\n- [ ] 작업 전에 \"이 폴더에 어떤 파일이 있는지 알려 줘\"로 먼저 파악하게 하기 [S1]\n- [ ] 원본은 그대로 두고 결과는 새 파일로 받기. 첫 결과는 반드시 직접 검증하기 [S1]\n- [ ] 사용량(세션 한도, 주간 한도)을 수시로 확인하기. 여러 채팅을 동시에 돌리면 빨리 줄어듦. '제한 초기화' 쿠폰은 주간 한도가 찼을 때를 위해 아껴 두기 [S1][S2]\n- [ ] 채팅이 쌓이면 목록의 묶기와 정렬로 정리하고, 끝난 채팅은 보관하기 [S2]\n- [ ] 유용한 명령 익히기: `/recap`(진행 요약), `/rewind`(되돌리기), `/insights`(사용 패턴 분석), `/advisor`(막힐 때만, 사용량이 더 듦) [S2]\n\n## 3-1. 세션 나눠 쓰기\n- [ ] 긴 작업 중 궁금한 점은 사이드 채팅(`/btw`)으로 묻기. 저장되지 않으니 중요한 답은 바로 옮겨 두기 [S2]\n- [ ] 두 결과를 비교할 때는 화면 나누기 쓰기 (Alt+클릭, 또는 오른쪽 클릭 → Open in → Split view) [S2]\n\n## 4. 스킬\n- [ ] 새로 성공한 작업은 \"지금까지 한 작업을 스킬로 만들어 줘\"로 저장하고 내용 검토하기 [S1]\n\n## 5. 커넥터\n- [ ] 실제로 쓰는 서비스만 연결하기 (후보: Google Sheets, Drive, Gmail, 캘린더, Slack, Notion). 지금은 Claude Docs만 연결됨 [S1]\n- [ ] 연결한 뒤에는 읽기 작업부터 시험하기 [S1]\n\n## 6. 자동화 (예약 작업)\n- [ ] 순서 기억하기: 한 번 해 보기 → 스킬로 저장 → 예약으로 자동 실행 [S1]\n- [ ] '이 컴퓨터 필요'는 로컬 파일을 쓰는 작업에만 켜기 (PC가 꺼져 있으면 실행되지 않음) [S1]\n\n## 7. 아티팩트 (선택)\n- [ ] Slides(PPT, PDF로 내보내기)와 Docs로 문서나 발표 자료 하나 만들어 보기 [S2]\n\n## 8. 선택 (필요할 때)\n- [ ] Claude Code 프로젝트(베타): 장기 작업이면 공통 규칙을 한 번 적어 모든 채팅에 적용하기 [S2]\n- [ ] 클라우드 세션: 노트북을 덮어도 계속돼야 하는 일에 쓰기 (GitHub 연결 필요, 사용량 큼) [S2]\n- [ ] 모드: 원하는 UI나 동작을 말로 설명해 만들기 (예: 긴 작업이 끝나면 알림) [S2]\n","modified":1795611754070.6963},"done":{"name":"완료기록.md","text":"# 완료 기록\n\n`환경구축-할일.md`에서 끝낸 항목을 지울 때 이곳으로 옮깁니다. 대시보드가 완료 개수를 셀 때 이 파일을 읽습니다.\n\n- [x] 권한 모드 수동 고정 (2026-11-24)\n- [x] 비밀 키 차단 훅 (2026-11-24)\n- [x] 외부 모드 없음 확인 (2026-11-24)\n- [x] 원격 조종 자동 켜기 꺼짐 (2026-11-24)\n- [x] 데스크톱 앱 설치와 로그인 (2026-11-24)\n- [x] `~/.claude/CLAUDE.md` 공통 규칙 (2026-11-24)\n- [x] 출력 스타일 Concise (2026-11-24)\n- [x] 작업 중 잠들지 않게 하기 (2026-11-24)\n- [x] 양식 / 결과물 / 처리 완료 폴더 (2026-11-24)\n- [x] 하위 세션 3개로 일 나누기 (2026-11-24)\n- [x] marketing-skills 끄기 (2026-11-24)\n- [x] 3단계 흐름 스킬(three-step-study) (2026-11-24)\n- [x] 주간 점검 예약 작업 (월 09:00) (2026-11-24)\n- [x] 진행 현황 대시보드 (2026-11-24)\n- [x] 분석 전 중복 확인 (`sources/분석기록.md`) (2026-11-25)\n- [x] 실시간 대시보드 (`결과물/env-dashboard-live.html`) (2026-11-25)\n- [x] 예약 작업 '지금 실행'으로 시험하고 실행 기록 확인 (주간 점검, 성공) (2026-11-25)\n- [x] 외부 스킬·플러그인 출처 점검: 모두 만든 사람 확인됨, 외부 MCP 서버 없음 (2026-11-25)\n- [x] 공식 스킬 목록 확인: Anthropic 스킬 14개 동기화됨, 추가 설치할 것 없음 (2026-11-25)\n- [x] 계정 설정: 대화를 학습에 쓰는 설정 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 위치 메타데이터 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 메모리 민감한 주제 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: Claude 지침에 규칙 넣기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 채팅 검색·참조와 메모리 생성 켜기 (사용자 확인) (2026-11-25)\n- [x] 컨텍스트 카드 확인 (사용자 확인) (2026-11-25)\n- [x] marketing-skills 플러그인 완전 제거 (2026-11-25)\n","modified":1795612342565.4043},"generatedAt":1795612664658};</script>
+<script>window.ENV_DATA = {"todo":{"name":"환경구축-할일.md","text":"# 최적의 Claude Code 환경 구축 — 할 일 모음\n\n자료를 분석하면서 아직 하지 않은 일만 모아 두는 목록입니다. 끝난 항목은 지웁니다. 중복되는 항목은 하나로 합칩니다.\n\n## 출처\n- [S1] 개발잔데 못 따라가겠어요, 「클로드 업무 자동화 왕초보부터 실전까지 완벽 정리」 https://www.youtube.com/watch?v=O6G6B7rNFBs (`sources/01-*.md`)\n- [S2] 정기적 자동화, 「30일동안 제일 좋았던 클로드의 새 기능 11가지」 https://www.youtube.com/watch?v=BnwVu1rffGM (`sources/02-*.md`)\n\n## 1. 보안과 개인정보 (가장 먼저)\n- [ ] 클라우드 세션이나 프로젝트를 쓰면 파일 복사본이 GitHub에 올라가니, 올려도 되는 파일인지 먼저 확인하기 [S2]\n- [ ] 아티팩트를 '링크가 있는 모든 사용자'로 공개하기 전에 내용 확인하기. 업무 데이터가 있으면 이메일 초대로만 공유하기 [S1]\n\n## 2. 기본 설정\n- [ ] 모델과 effort를 작업 난이도에 맞추기. 단순 작업은 Sonnet에 medium이면 충분 [S1]\n- [ ] 가끔 `/doctor`(설치, 설정 점검)와 `/skill-doctor`(안 쓰는 스킬 점검) 실행하기 [S2]\n- [ ] 단축키 목록(Ctrl+/) 한 번 훑어 두기 [S2]\n\n## 3. 작업 습관\n- [ ] 작업 전에 \"이 폴더에 어떤 파일이 있는지 알려 줘\"로 먼저 파악하게 하기 [S1]\n- [ ] 원본은 그대로 두고 결과는 새 파일로 받기. 첫 결과는 반드시 직접 검증하기 [S1]\n- [ ] 사용량(세션 한도, 주간 한도)을 수시로 확인하기. 여러 채팅을 동시에 돌리면 빨리 줄어듦. '제한 초기화' 쿠폰은 주간 한도가 찼을 때를 위해 아껴 두기 [S1][S2]\n- [ ] 채팅이 쌓이면 목록의 묶기와 정렬로 정리하고, 끝난 채팅은 보관하기 [S2]\n- [ ] 유용한 명령 익히기: `/recap`(진행 요약), `/rewind`(되돌리기), `/insights`(사용 패턴 분석), `/advisor`(막힐 때만, 사용량이 더 듦) [S2]\n\n## 3-1. 세션 나눠 쓰기\n- [ ] 긴 작업 중 궁금한 점은 사이드 채팅(`/btw`)으로 묻기. 저장되지 않으니 중요한 답은 바로 옮겨 두기 [S2]\n- [ ] 두 결과를 비교할 때는 화면 나누기 쓰기 (Alt+클릭, 또는 오른쪽 클릭 → Open in → Split view) [S2]\n\n## 4. 스킬\n- [ ] 새로 성공한 작업은 \"지금까지 한 작업을 스킬로 만들어 줘\"로 저장하고 내용 검토하기 [S1]\n\n## 5. 커넥터\n- [ ] 실제로 쓰는 서비스만 연결하기 (후보: Google Sheets, Drive, Gmail, 캘린더, Slack, Notion). 지금은 Claude Docs만 연결됨 [S1]\n- [ ] 연결한 뒤에는 읽기 작업부터 시험하기 [S1]\n\n## 6. 자동화 (예약 작업)\n- [ ] 순서 기억하기: 한 번 해 보기 → 스킬로 저장 → 예약으로 자동 실행 [S1]\n- [ ] '이 컴퓨터 필요'는 로컬 파일을 쓰는 작업에만 켜기 (PC가 꺼져 있으면 실행되지 않음) [S1]\n\n## 7. 아티팩트 (선택)\n- [ ] Slides(PPT, PDF로 내보내기)와 Docs로 문서나 발표 자료 하나 만들어 보기 [S2]\n\n## 8. 선택 (필요할 때)\n- [ ] Claude Code 프로젝트(베타): 장기 작업이면 공통 규칙을 한 번 적어 모든 채팅에 적용하기 [S2]\n- [ ] 클라우드 세션: 노트북을 덮어도 계속돼야 하는 일에 쓰기 (GitHub 연결 필요, 사용량 큼) [S2]\n- [ ] 모드: 원하는 UI나 동작을 말로 설명해 만들기 (예: 긴 작업이 끝나면 알림) [S2]\n","modified":1795611754070.6963},"done":{"name":"완료기록.md","text":"# 완료 기록\n\n`환경구축-할일.md`에서 끝낸 항목을 지울 때 이곳으로 옮깁니다. 대시보드가 완료 개수를 셀 때 이 파일을 읽습니다.\n\n- [x] 권한 모드 수동 고정 (2026-11-24)\n- [x] 비밀 키 차단 훅 (2026-11-24)\n- [x] 외부 모드 없음 확인 (2026-11-24)\n- [x] 원격 조종 자동 켜기 꺼짐 (2026-11-24)\n- [x] 데스크톱 앱 설치와 로그인 (2026-11-24)\n- [x] `~/.claude/CLAUDE.md` 공통 규칙 (2026-11-24)\n- [x] 출력 스타일 Concise (2026-11-24)\n- [x] 작업 중 잠들지 않게 하기 (2026-11-24)\n- [x] 양식 / 결과물 / 처리 완료 폴더 (2026-11-24)\n- [x] 하위 세션 3개로 일 나누기 (2026-11-24)\n- [x] marketing-skills 끄기 (2026-11-24)\n- [x] 3단계 흐름 스킬(three-step-study) (2026-11-24)\n- [x] 주간 점검 예약 작업 (월 09:00) (2026-11-24)\n- [x] 진행 현황 대시보드 (2026-11-24)\n- [x] 분석 전 중복 확인 (`학습한-사이트.md`) (2026-11-25)\n- [x] 실시간 대시보드 (`결과물/env-dashboard-live.html`) (2026-11-25)\n- [x] 예약 작업 '지금 실행'으로 시험하고 실행 기록 확인 (주간 점검, 성공) (2026-11-25)\n- [x] 외부 스킬·플러그인 출처 점검: 모두 만든 사람 확인됨, 외부 MCP 서버 없음 (2026-11-25)\n- [x] 공식 스킬 목록 확인: Anthropic 스킬 14개 동기화됨, 추가 설치할 것 없음 (2026-11-25)\n- [x] 계정 설정: 대화를 학습에 쓰는 설정 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 위치 메타데이터 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 메모리 민감한 주제 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: Claude 지침에 규칙 넣기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 채팅 검색·참조와 메모리 생성 켜기 (사용자 확인) (2026-11-25)\n- [x] 컨텍스트 카드 확인 (사용자 확인) (2026-11-25)\n- [x] marketing-skills 플러그인 완전 제거 (2026-11-25)\n","modified":1795613191647.3845},"sites":{"name":"학습한-사이트.md","text":"# 학습한 사이트\n\n분석한 영상과 사이트를 모아 두는 목록입니다. 새 자료를 받으면 분석을 시작하기 전에 **주소**(영상은 `v=` 뒤 11자리)를 이 표와 비교합니다. 대시보드가 이 파일을 읽어서 보여 줍니다.\n\n상태: **반영됨**은 결과가 `환경구축-할일.md`에 들어간 자료, **삭제됨**은 처음부터 다시 시작하면서 결과를 지운 자료입니다. 삭제됨 자료를 다시 받으면 \"예전에 분석했다가 지운 자료\"라고 알립니다.\n\n| 번호 | 제목 | 채널 | 주소 | 분석일 | 상태 |\n|---|---|---|---|---|---|\n| S1 | 클로드 업무 자동화 왕초보부터 실전까지 완벽 정리 | 개발잔데 못 따라가겠어요 | https://www.youtube.com/watch?v=O6G6B7rNFBs | 2026-11-24 | 반영됨 |\n| S2 | 30일동안 제일 좋았던 클로드의 새 기능 11가지 | 정기적 자동화 | https://www.youtube.com/watch?v=BnwVu1rffGM | 2026-11-24 | 반영됨 |\n| - | Claude 2.0 데스크탑 새 기능 13가지 | - | https://www.youtube.com/watch?v=zO68MQmfvcA | 2026-11-24 | 삭제됨 |\n| - | 클로드 설치부터 VS Code 연결까지 | - | https://www.youtube.com/watch?v=-HgwN27N-To | 2026-11-24 | 삭제됨 |\n| - | 클로드 코드 800시간 쓰고 남은 스킬 6개 | - | https://www.youtube.com/watch?v=UClLUoGaCxU | 2026-11-24 | 삭제됨 |\n","modified":1795613098455.3564},"changelog":{"name":"CHANGELOG.md","text":"# 변경 기록\n\n버전 규칙: `app`은 대시보드 기능의 버전입니다. 기능을 바꿀 때 `version.json`의 `app`을 올리고 아래에 적습니다. 새 기능은 가운데 숫자(1.1.0 → 1.2.0), 고침은 마지막 숫자(1.1.0 → 1.1.1)를 올립니다.\n`dataBuild`는 데이터를 대시보드에 채울 때마다 `build-data.js`가 1씩 올리는 번호입니다. 직접 고치지 않습니다.\n\n## 1.1.0 (2026-11-25)\n- 버전 표시와 변경 기록 추가\n- 스킬과 기능 목록에 '적용 대기 중인 것과 실행 방법' 추가\n- 학습한 사이트 목록 추가 (`학습한-사이트.md`)\n- 중복된 안내 문구 정리, 안내 메시지 색 오류 고침\n- '새것만 보기'에서 새 항목이 없을 때 안내 문구 추가\n\n## 1.0.0 (2026-11-25)\n- 할 일과 완료 목록을 읽는 대시보드 (파일 고르기, 끌어다 놓기, 다시 읽기)\n- 데이터를 페이지 안에 넣어 열자마자 보이게 함 (`build-data.js`)\n- 날짜가 3일 이내인 항목에 NEW 표시와 '새것만 보기'\n- 치트시트, 계정 설정 안내서, 스킬과 기능 목록 링크\n","modified":1795613205952.6199},"version":{"app":"1.1.0","dataBuild":5},"generatedAt":1795613221047};</script>
 <!--/DATA-->
 <script>
 // 파일 내용은 이 브라우저 안에서만 읽고, 어디에도 보내지 않습니다.
 const $ = id => document.getElementById(id);
-const state = { todo: null, done: null };   // {text, name, modified}
+const state = { todo: null, done: null, sites: null, changelog: null, version: null };   // 파일은 {text, name, modified}
+// 안내는 회색, 문제는 주황색으로 한 줄에 표시
+function setMsg(text, info) { const m = $('msg'); m.textContent = text; m.classList.toggle('info', !!info); }
 let handles = null;                          // 파일 열기 창으로 고른 경우의 핸들 (Chrome, Edge)
 
 // 마크다운 한 줄을 안전하게 DOM으로 바꿈: `코드`만 처리하고 나머지는 글자 그대로
@@ -113,8 +138,43 @@ function parseDone(text) {
   return text.split(/\r?\n/).map(l => l.match(/^\s*-\s*\[[xX]\]\s+(.+)/)).filter(Boolean).map(m => m[1].trim());
 }
 
-// NEW 기준: 지난번에 이 페이지를 열었을 때 없던 항목(새 할 일, 새로 완료된 일).
-// 기준은 이 브라우저에 저장하고, 페이지를 새로 열 때 한 번만 갱신합니다. '다시 읽기'로는 NEW가 사라지지 않습니다.
+// 학습한-사이트.md의 표 한 줄: | 번호 | 제목 | 채널 | 주소 | 분석일 | 상태 |
+function parseSites(text) {
+  return text.split(/\r?\n/).filter(l => l.trim().startsWith('|')).map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
+    .filter(c => c.length >= 6 && c[0] !== '번호' && !c.every(x => /^:?-+:?$/.test(x)))
+    .map(c => ({ no: c[0], title: c[1], channel: c[2], url: c[3], date: c[4], status: c[5] }));
+}
+// 변경 기록: "## 버전" 아래의 "- 항목"만 보여 줌
+function renderLog(text) {
+  const box = $('logBody'); box.replaceChildren(); let ul = null, any = false;
+  for (const line of text.split(/\r?\n/)) {
+    const h = line.match(/^##\s+(.+)/), li = line.match(/^-\s+(.+)/);
+    if (h) { const e = document.createElement('h3'); e.textContent = h[1]; box.append(e); ul = document.createElement('ul'); box.append(ul); any = true; }
+    else if (li && ul) { const e = document.createElement('li'); inline(e, li[1]); ul.append(e); }
+  }
+  $('log').hidden = !any;
+}
+function renderSites() {
+  const rows = state.sites ? parseSites(state.sites.text) : [];
+  const body = $('siteRows'); body.replaceChildren();
+  rows.forEach(r => {
+    const tr = document.createElement('tr'), td = () => tr.appendChild(document.createElement('td'));
+    td().textContent = r.no;
+    const t = td();
+    if (isNew(r.date)) t.append(newBadge());
+    if (/^https:\/\//.test(r.url)) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = r.title; t.append(a); }
+    else t.append(document.createTextNode(r.title));
+    td().textContent = r.channel;
+    td().textContent = r.date;
+    const s = td(), b = document.createElement('span'); b.className = 'st' + (r.status === '반영됨' ? '' : ' gone'); b.textContent = r.status; s.append(b);
+    body.append(tr);
+  });
+  const kept = rows.filter(r => r.status === '반영됨').length;
+  $('nSites').textContent = rows.length;
+  $('sitesTitle').textContent = `학습한 사이트 (${rows.length}개, 반영됨 ${kept}개)`;
+  $('sites').hidden = !rows.length;
+}
+
 // NEW 기준: 항목에 적힌 날짜가 3일 이내. 할 일은 [추가 YYYY-MM-DD], 완료는 끝의 (YYYY-MM-DD)
 const NEW_DAYS = 3;
 function isNew(dateStr) {
@@ -176,7 +236,11 @@ function render() {
 
   const stamp = f => f ? `${f.name} ${new Date(f.modified).toLocaleString('ko-KR')}` : null;
   const parts = [stamp(state.todo), stamp(state.done)].filter(Boolean);
-  $('sub').textContent = parts.length ? `파일 수정 시각 · ${parts.join(' · ')} · 불러온 시각 ${new Date().toLocaleTimeString('ko-KR')}` : '할 일 파일을 불러오면 현재 상태를 보여 줍니다.';
+  $('sub').textContent = parts.length ? `수정 시각 · ${parts.join(' · ')}` : '';
+  renderSites();
+  if (state.changelog) renderLog(state.changelog.text);
+  const v = state.version; $('ver').textContent = v ? `v${v.app} · 데이터 #${v.dataBuild}` : '';
+  $('noNew').hidden = !(document.body.classList.contains('only-new') && newLeft + newDone === 0);
 }
 
 // 파일 이름과 내용으로 어느 파일인지 판단
@@ -185,12 +249,13 @@ async function accept(files) {
   for (const f of files) {
     const text = await f.text();
     const rec = { text, name: f.name, modified: f.lastModified };
-    if (/완료/.test(f.name) || (!/할일|할 일/.test(f.name) && /-\s*\[[xX]\]/.test(text) && !/-\s*\[ \]/.test(text))) state.done = rec;
+    if (/학습한|사이트/.test(f.name)) state.sites = rec;
+    else if (/완료/.test(f.name) || (!/할일|할 일/.test(f.name) && /-\s*\[[xX]\]/.test(text) && !/-\s*\[ \]/.test(text))) state.done = rec;
     else if (/-\s*\[ \]/.test(text) || /할일|할 일/.test(f.name)) state.todo = rec;
     else msgs.push(`${f.name}: 할 일이나 완료 항목을 찾지 못했어요.`);
   }
   if (!state.todo) msgs.push('환경구축-할일.md도 함께 골라 주세요.');
-  $('msg').textContent = msgs.join(' ');
+  setMsg(msgs.join(' '));
   render();
 }
 
@@ -211,7 +276,7 @@ async function readHandles() {
     if ((await h.queryPermission({ mode: 'read' })) !== 'granted' && (await h.requestPermission({ mode: 'read' })) !== 'granted') continue;
     files.push(await h.getFile());
   }
-  if (files.length) await accept(files); else $('msg').textContent = '파일 읽기를 허락하지 않아서 읽지 못했어요.';
+  if (files.length) await accept(files); else setMsg('파일 읽기를 허락하지 않아서 읽지 못했어요.');
 }
 
 $('pick').onclick = async () => {
@@ -227,6 +292,7 @@ $('reload').onclick = () => handles && readHandles();
 $('onlyNew').onclick = () => {
   const on = document.body.classList.toggle('only-new');
   $('onlyNew').textContent = on ? '전체 보기' : '새것만 보기';
+  render();
 };
 $('file').onchange = e => accept([...e.target.files]);
 
@@ -237,11 +303,11 @@ drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('
 
 // 지난번에 고른 파일이 기억되어 있으면 '다시 읽기' 버튼을 보여 줌 (읽기는 버튼을 누를 때만)
 if (supportsFS) idb('readonly', s => s.get('last')).then(h => { if (h && h.length) { handles = h; $('reload').hidden = false; } }).catch(() => {});
-// 같은 폴더의 data.js(build-data.js가 만듦)가 있으면 열자마자 불러옵니다. 파일을 직접 고르면 그것이 우선합니다.
+// 페이지 안에 들어 있는 데이터(build-data.js가 채움)가 있으면 열자마자 보여 줍니다. 파일을 직접 고르면 그것이 우선합니다.
 if (window.ENV_DATA && window.ENV_DATA.todo) {
-  state.todo = window.ENV_DATA.todo; state.done = window.ENV_DATA.done || null;
-  $('msg').textContent = `자동으로 불러왔어요 (데이터 생성 ${new Date(window.ENV_DATA.generatedAt).toLocaleString('ko-KR')}). 목록을 바꿨다면 build-data.js를 다시 실행하거나, 파일을 직접 골라 주세요.`;
-  $('msg').style.color = 'var(--muted)';
+  const D = window.ENV_DATA;
+  state.todo = D.todo; state.done = D.done || null; state.sites = D.sites || null; state.changelog = D.changelog || null; state.version = D.version || null;
+  setMsg(`내장 데이터를 보고 있어요 (생성 ${new Date(window.ENV_DATA.generatedAt).toLocaleString('ko-KR')}). 목록을 바꿨다면 build-data.js를 실행하세요.`, true);
 }
 render();
 </script>
