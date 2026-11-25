@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>명령·단축키 치트시트</title>
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--fg:#1d2330;--muted:#5e6677;--line:#dde1e8;--accent:#3a5bd9}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1f29;--fg:#e6e9ef;--muted:#9aa3b5;--line:#2b3240;--accent:#7f9cff;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Malgun Gothic",system-ui,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:28px 16px 48px}
+a{color:var(--accent)} h1{font-size:1.5rem;margin:8px 0} h2{font-size:1.05rem;margin:24px 0 8px}
+.note{color:var(--muted);font-size:.9rem}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.92rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.8rem} tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap}
+code{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:.9em}
+ul{padding-left:20px}
+</style></head><body><main>
+<a href="env-dashboard-live.html">← 대시보드</a>
+<h1>명령·단축키 치트시트</h1>
+<p class="note">자료 S1, S2에서 나온 것과 대화에서 쓴 것만 모았습니다. 앱 버전에 따라 다를 수 있으니, 안 되면 <code>/</code>를 입력해 나오는 목록을 확인하세요. 원본은 <code>명령-단축키-치트시트.md</code>입니다.</p>
+
+<h2>토큰과 사용량</h2>
+<table><tr><th>명령</th><th>언제 쓰나</th></tr>
+<tr><td><code>/usage</code></td><td>세션 한도와 주간 한도 확인</td></tr>
+<tr><td><code>/context</code></td><td>메모리, 스킬, 도구 설명이 차지하는 양 확인</td></tr>
+<tr><td><code>/clear</code></td><td>주제가 바뀔 때 대화를 비움 (새 작업은 새 대화가 가장 저렴)</td></tr>
+<tr><td><code>/compact</code></td><td>같은 작업을 이어 가면서 대화를 줄임</td></tr>
+<tr><td><code>/model</code></td><td>모델 바꾸기. 단순 작업은 Sonnet</td></tr>
+<tr><td><code>/effort</code></td><td>추론 깊이 조절. 단순 작업은 medium</td></tr>
+<tr><td><code>/fast</code></td><td>빠른 출력. 사용량이 더 듦</td></tr></table>
+
+<h2>점검과 정리</h2>
+<table><tr><th>명령</th><th>언제 쓰나</th></tr>
+<tr><td><code>/doctor</code></td><td>설치와 설정 점검 (가끔)</td></tr>
+<tr><td><code>/skill-doctor</code></td><td>안 쓰는 스킬 점검 (가끔)</td></tr>
+<tr><td><code>/insights</code></td><td>내 사용 패턴 분석</td></tr></table>
+
+<h2>작업 중</h2>
+<table><tr><th>명령</th><th>언제 쓰나</th></tr>
+<tr><td><code>/recap</code></td><td>지금까지 진행 요약</td></tr>
+<tr><td><code>/rewind</code></td><td>이전 시점으로 되돌리기</td></tr>
+<tr><td><code>/btw</code></td><td>긴 작업 중 곁다리 질문. 저장되지 않으니 중요한 답은 옮겨 두기</td></tr>
+<tr><td><code>/advisor</code></td><td>막힐 때만. 사용량이 더 듦</td></tr></table>
+
+<h2>단축키와 화면</h2>
+<table><tr><th>키</th><th>동작</th></tr>
+<tr><td><code>Ctrl+/</code></td><td>단축키 목록 열기</td></tr>
+<tr><td><code>Alt+클릭</code> 또는 오른쪽 클릭 → Open in → Split view</td><td>화면 나누기로 두 결과 비교</td></tr></table>
+
+<h2>이 환경에서 정한 규칙</h2>
+<ul><li>영상은 재생하지 않고 스크립트만 읽기</li><li>새 자료는 <code>분석기록.md</code>와 먼저 비교하기</li><li>끝낸 할 일은 <code>완료기록.md</code>로 옮기기</li><li>설정 변경, 설치, 연결, 가입은 승인한 뒤에만</li></ul>
+</main></body></html>

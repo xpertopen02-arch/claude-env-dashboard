@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude 환경 구축 현황 (실시간)</title>
+<style>
+/* 레이아웃: 파일 불러오기 → 요약 수치 → 분야별 패널 → 완료 목록 */
+:root{--bg:#f5f6f8;--panel:#fff;--fg:#1d2330;--muted:#5e6677;--line:#dde1e8;--accent:#3a5bd9;--ok:#1f8a5b;--warn:#b26a00;
+--f-body:"Malgun Gothic","IBM Plex Sans KR",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1f29;--fg:#e6e9ef;--muted:#9aa3b5;--line:#2b3240;--accent:#7f9cff;--ok:#4cc38a;--warn:#f0a73a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);line-height:1.55}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:22px}
+h1{font-size:1.6rem;margin:0}
+.sub{color:var(--muted);margin:4px 0 0;font-size:.9rem}
+.load{background:var(--panel);border:2px dashed var(--line);border-radius:10px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.load.over{border-color:var(--accent)}
+.load p{margin:0;color:var(--muted);font-size:.9rem;flex:1 1 260px}
+button{font:inherit;padding:7px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+button[hidden]{display:none}
+.msg{font-size:.85rem;color:var(--warn);width:100%;margin:0}
+.msg:empty{display:none}
+.summary{display:flex;flex-wrap:wrap;gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:130px}
+.stat b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.cat,.done{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.cat h2,.done h2{font-size:1rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.cat h2 small{color:var(--muted);font-weight:500}
+.done h2{color:var(--ok)}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:.92rem}
+.done ul{display:block;columns:2 260px}.done li{margin-bottom:6px;break-inside:avoid}
+.pill{display:inline-block;font-size:.72rem;padding:1px 7px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);margin-left:4px;white-space:nowrap}
+.tag{color:var(--muted);font-size:.75rem;margin-left:4px}
+code{font-size:.85em}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+.new{display:inline-block;font-size:.68rem;font-weight:700;background:var(--accent);color:#fff;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.only-new li:not([data-new]){display:none}
+.only-new .cat:not([data-has-new="1"]){display:none}
+.docs{display:flex;flex-wrap:wrap;gap:10px}
+.docs a{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(--accent);text-decoration:none;font-size:.92rem}
+.docs a:hover{border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Claude 환경 구축 현황</h1>
+    <p class="sub" id="sub">할 일 파일을 불러오면 현재 상태를 보여 줍니다.</p>
+  </header>
+
+  <section class="load" id="drop">
+    <p><b>환경구축-할일.md</b>와 <b>완료기록.md</b>를 함께 고르거나 이곳에 끌어다 놓으세요. 두 파일은 <code>D:\Claude\261124_Claude study</code>에 있어요.</p>
+    <button id="pick">파일 고르기</button>
+    <button id="reload" class="ghost" hidden>다시 읽기</button>
+    <input id="file" type="file" accept=".md,text/markdown,text/plain" multiple hidden>
+    <p class="msg" id="msg"></p>
+  </section>
+
+  <section class="summary" id="summary" hidden>
+    <div class="stat"><b id="nDone">0</b><span>완료</span></div>
+    <div class="stat"><b id="nLeft">0</b><span>남은 항목</span></div>
+    <div class="stat"><b id="nSelf">0</b><span>직접 확인</span></div>
+    <div class="stat"><b id="nNew">0</b><span>NEW (할 일 · 완료)</span><br><button class="ghost" id="onlyNew" style="margin-top:6px;padding:3px 10px;font-size:.8rem">새것만 보기</button></div>
+    <div class="stat" style="flex:1;min-width:220px"><span id="pctText">진행률 0%</span><div class="bar"><i id="pctBar"></i></div></div>
+  </section>
+
+  <nav class="docs" aria-label="문서">
+    <a href="치트시트.html">명령·단축키 치트시트</a>
+    <a href="계정-설정-안내서.html">계정 설정 안내서</a>
+    <a href="스킬-기능-목록.html">스킬과 기능 목록</a>
+  </nav>
+
+  <section class="grid" id="grid"></section>
+  <section class="done" id="done" hidden><h2 id="doneTitle">완료한 것</h2><ul id="doneList"></ul></section>
+  <p class="empty" id="empty">아직 불러온 파일이 없어요.</p>
+</div>
+
+<!--DATA-->
+<script>window.ENV_DATA = {"todo":{"name":"환경구축-할일.md","text":"# 최적의 Claude Code 환경 구축 — 할 일 모음\n\n자료를 분석하면서 아직 하지 않은 일만 모아 두는 목록입니다. 끝난 항목은 지웁니다. 중복되는 항목은 하나로 합칩니다.\n\n## 출처\n- [S1] 개발잔데 못 따라가겠어요, 「클로드 업무 자동화 왕초보부터 실전까지 완벽 정리」 https://www.youtube.com/watch?v=O6G6B7rNFBs (`sources/01-*.md`)\n- [S2] 정기적 자동화, 「30일동안 제일 좋았던 클로드의 새 기능 11가지」 https://www.youtube.com/watch?v=BnwVu1rffGM (`sources/02-*.md`)\n\n## 1. 보안과 개인정보 (가장 먼저)\n- [ ] 클라우드 세션이나 프로젝트를 쓰면 파일 복사본이 GitHub에 올라가니, 올려도 되는 파일인지 먼저 확인하기 [S2]\n- [ ] 아티팩트를 '링크가 있는 모든 사용자'로 공개하기 전에 내용 확인하기. 업무 데이터가 있으면 이메일 초대로만 공유하기 [S1]\n\n## 2. 기본 설정\n- [ ] 모델과 effort를 작업 난이도에 맞추기. 단순 작업은 Sonnet에 medium이면 충분 [S1]\n- [ ] 가끔 `/doctor`(설치, 설정 점검)와 `/skill-doctor`(안 쓰는 스킬 점검) 실행하기 [S2]\n- [ ] 단축키 목록(Ctrl+/) 한 번 훑어 두기 [S2]\n\n## 3. 작업 습관\n- [ ] 작업 전에 \"이 폴더에 어떤 파일이 있는지 알려 줘\"로 먼저 파악하게 하기 [S1]\n- [ ] 원본은 그대로 두고 결과는 새 파일로 받기. 첫 결과는 반드시 직접 검증하기 [S1]\n- [ ] 사용량(세션 한도, 주간 한도)을 수시로 확인하기. 여러 채팅을 동시에 돌리면 빨리 줄어듦. '제한 초기화' 쿠폰은 주간 한도가 찼을 때를 위해 아껴 두기 [S1][S2]\n- [ ] 채팅이 쌓이면 목록의 묶기와 정렬로 정리하고, 끝난 채팅은 보관하기 [S2]\n- [ ] 유용한 명령 익히기: `/recap`(진행 요약), `/rewind`(되돌리기), `/insights`(사용 패턴 분석), `/advisor`(막힐 때만, 사용량이 더 듦) [S2]\n\n## 3-1. 세션 나눠 쓰기\n- [ ] 긴 작업 중 궁금한 점은 사이드 채팅(`/btw`)으로 묻기. 저장되지 않으니 중요한 답은 바로 옮겨 두기 [S2]\n- [ ] 두 결과를 비교할 때는 화면 나누기 쓰기 (Alt+클릭, 또는 오른쪽 클릭 → Open in → Split view) [S2]\n\n## 4. 스킬\n- [ ] 새로 성공한 작업은 \"지금까지 한 작업을 스킬로 만들어 줘\"로 저장하고 내용 검토하기 [S1]\n\n## 5. 커넥터\n- [ ] 실제로 쓰는 서비스만 연결하기 (후보: Google Sheets, Drive, Gmail, 캘린더, Slack, Notion). 지금은 Claude Docs만 연결됨 [S1]\n- [ ] 연결한 뒤에는 읽기 작업부터 시험하기 [S1]\n\n## 6. 자동화 (예약 작업)\n- [ ] 순서 기억하기: 한 번 해 보기 → 스킬로 저장 → 예약으로 자동 실행 [S1]\n- [ ] '이 컴퓨터 필요'는 로컬 파일을 쓰는 작업에만 켜기 (PC가 꺼져 있으면 실행되지 않음) [S1]\n\n## 7. 아티팩트 (선택)\n- [ ] Slides(PPT, PDF로 내보내기)와 Docs로 문서나 발표 자료 하나 만들어 보기 [S2]\n\n## 8. 선택 (필요할 때)\n- [ ] Claude Code 프로젝트(베타): 장기 작업이면 공통 규칙을 한 번 적어 모든 채팅에 적용하기 [S2]\n- [ ] 클라우드 세션: 노트북을 덮어도 계속돼야 하는 일에 쓰기 (GitHub 연결 필요, 사용량 큼) [S2]\n- [ ] 모드: 원하는 UI나 동작을 말로 설명해 만들기 (예: 긴 작업이 끝나면 알림) [S2]\n","modified":1795611754070.6963},"done":{"name":"완료기록.md","text":"# 완료 기록\n\n`환경구축-할일.md`에서 끝낸 항목을 지울 때 이곳으로 옮깁니다. 대시보드가 완료 개수를 셀 때 이 파일을 읽습니다.\n\n- [x] 권한 모드 수동 고정 (2026-11-24)\n- [x] 비밀 키 차단 훅 (2026-11-24)\n- [x] 외부 모드 없음 확인 (2026-11-24)\n- [x] 원격 조종 자동 켜기 꺼짐 (2026-11-24)\n- [x] 데스크톱 앱 설치와 로그인 (2026-11-24)\n- [x] `~/.claude/CLAUDE.md` 공통 규칙 (2026-11-24)\n- [x] 출력 스타일 Concise (2026-11-24)\n- [x] 작업 중 잠들지 않게 하기 (2026-11-24)\n- [x] 양식 / 결과물 / 처리 완료 폴더 (2026-11-24)\n- [x] 하위 세션 3개로 일 나누기 (2026-11-24)\n- [x] marketing-skills 끄기 (2026-11-24)\n- [x] 3단계 흐름 스킬(three-step-study) (2026-11-24)\n- [x] 주간 점검 예약 작업 (월 09:00) (2026-11-24)\n- [x] 진행 현황 대시보드 (2026-11-24)\n- [x] 분석 전 중복 확인 (`sources/분석기록.md`) (2026-11-25)\n- [x] 실시간 대시보드 (`결과물/env-dashboard-live.html`) (2026-11-25)\n- [x] 예약 작업 '지금 실행'으로 시험하고 실행 기록 확인 (주간 점검, 성공) (2026-11-25)\n- [x] 외부 스킬·플러그인 출처 점검: 모두 만든 사람 확인됨, 외부 MCP 서버 없음 (2026-11-25)\n- [x] 공식 스킬 목록 확인: Anthropic 스킬 14개 동기화됨, 추가 설치할 것 없음 (2026-11-25)\n- [x] 계정 설정: 대화를 학습에 쓰는 설정 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 위치 메타데이터 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 메모리 민감한 주제 끄기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: Claude 지침에 규칙 넣기 (사용자 확인) (2026-11-25)\n- [x] 계정 설정: 채팅 검색·참조와 메모리 생성 켜기 (사용자 확인) (2026-11-25)\n- [x] 컨텍스트 카드 확인 (사용자 확인) (2026-11-25)\n- [x] marketing-skills 플러그인 완전 제거 (2026-11-25)\n","modified":1795612342565.4043},"generatedAt":1795612664658};</script>
+<!--/DATA-->
+<script>
+// 파일 내용은 이 브라우저 안에서만 읽고, 어디에도 보내지 않습니다.
+const $ = id => document.getElementById(id);
+const state = { todo: null, done: null };   // {text, name, modified}
+let handles = null;                          // 파일 열기 창으로 고른 경우의 핸들 (Chrome, Edge)
+
+// 마크다운 한 줄을 안전하게 DOM으로 바꿈: `코드`만 처리하고 나머지는 글자 그대로
+function inline(el, text) {
+  text.split(/(`[^`]+`)/).forEach(part => {
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 1) {
+      const c = document.createElement('code'); c.textContent = part.slice(1, -1); el.append(c);
+    } else if (part) el.append(document.createTextNode(part));
+  });
+}
+
+function parseTodo(text) {
+  const sections = []; let cur = null;
+  for (const line of text.split(/\r?\n/)) {
+    const h = line.match(/^##\s+(.+)/);
+    if (h) { cur = h[1].trim() === '출처' ? null : { title: h[1].trim(), items: [] }; if (cur) sections.push(cur); continue; }
+    const it = line.match(/^\s*-\s*\[ \]\s+(.+)/);
+    if (it && cur) cur.items.push(it[1].trim());
+  }
+  return sections;
+}
+function parseDone(text) {
+  return text.split(/\r?\n/).map(l => l.match(/^\s*-\s*\[[xX]\]\s+(.+)/)).filter(Boolean).map(m => m[1].trim());
+}
+
+// NEW 기준: 지난번에 이 페이지를 열었을 때 없던 항목(새 할 일, 새로 완료된 일).
+// 기준은 이 브라우저에 저장하고, 페이지를 새로 열 때 한 번만 갱신합니다. '다시 읽기'로는 NEW가 사라지지 않습니다.
+// NEW 기준: 항목에 적힌 날짜가 3일 이내. 할 일은 [추가 YYYY-MM-DD], 완료는 끝의 (YYYY-MM-DD)
+const NEW_DAYS = 3;
+function isNew(dateStr) {
+  const t = Date.parse(dateStr);
+  return !isNaN(t) && (Date.now() - t) < NEW_DAYS * 86400000 && (Date.now() - t) > -86400000 * 2;
+}
+function newBadge() { const n = document.createElement('span'); n.className = 'new'; n.textContent = 'NEW'; return n; }
+
+function itemLi(raw) {
+  const li = document.createElement('li');
+  const added = (raw.match(/\[추가\s+(\d{4}-\d{2}-\d{2})\]/) || [])[1];
+  raw = raw.replace(/\s*\[추가\s+\d{4}-\d{2}-\d{2}\]/, '');
+  const tags = (raw.match(/\[S\d+\]/g) || []).join('');
+  const self = /—\s*직접 확인/.test(raw);
+  const body = raw.replace(/\s*\[S\d+\]/g, '').replace(/\s*—\s*직접 확인/, '').trim();
+  if (added && isNew(added)) { li.dataset.new = '1'; li.append(newBadge()); }
+  inline(li, body);
+  if (self) { const p = document.createElement('span'); p.className = 'pill'; p.textContent = '직접 확인'; li.append(p); }
+  if (tags) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = tags; li.append(t); }
+  return { li, self };
+}
+
+function render() {
+  const grid = $('grid'); grid.replaceChildren();
+  const sections = state.todo ? parseTodo(state.todo.text) : [];
+  const doneItems = state.done ? parseDone(state.done.text) : [];
+  let left = 0, self = 0;
+  for (const s of sections) {
+    if (!s.items.length) continue;
+    const box = document.createElement('div'); box.className = 'cat';
+    const h = document.createElement('h2'); h.textContent = s.title;
+    const n = document.createElement('small'); n.textContent = s.items.length; h.append(n);
+    const ul = document.createElement('ul');
+    s.items.forEach(raw => { const r = itemLi(raw); ul.append(r.li); if (r.self) self++; });
+    left += s.items.length; box.append(h, ul); grid.append(box);
+  }
+  const dl = $('doneList'); dl.replaceChildren();
+  let newDone = 0;
+  doneItems.forEach(raw => {
+    const li = document.createElement('li');
+    const m = raw.match(/\s*\((\d{4}-\d{2}-\d{2})\)\s*$/);
+    if (m && isNew(m[1])) { li.dataset.new = '1'; li.append(newBadge()); newDone++; }
+    inline(li, m ? raw.slice(0, m.index) : raw);
+    if (m) { const d = document.createElement('span'); d.className = 'tag'; d.textContent = m[1].slice(5).replace('-', '/'); li.append(d); }
+    dl.append(li);
+  });
+
+  const total = left + doneItems.length, pct = total ? Math.round(doneItems.length / total * 100) : 0;
+  $('nDone').textContent = state.done ? doneItems.length : '–';
+  $('nLeft').textContent = left; $('nSelf').textContent = self;
+  $('pctText').textContent = state.done ? `진행률 ${pct}%` : '진행률: 완료기록.md를 불러오면 계산해요';
+  $('pctBar').style.width = (state.done ? pct : 0) + '%';
+  $('doneTitle').textContent = `완료한 것 (${doneItems.length})`;
+  const newLeft = grid.querySelectorAll('li[data-new]').length;
+  $('nNew').textContent = `${newLeft} · ${newDone}`;
+  document.querySelectorAll('.cat').forEach(c => { c.dataset.hasNew = c.querySelector('li[data-new]') ? '1' : ''; });
+  $('summary').hidden = !state.todo; $('done').hidden = !state.done;
+  $('empty').hidden = !!state.todo;
+
+  const stamp = f => f ? `${f.name} ${new Date(f.modified).toLocaleString('ko-KR')}` : null;
+  const parts = [stamp(state.todo), stamp(state.done)].filter(Boolean);
+  $('sub').textContent = parts.length ? `파일 수정 시각 · ${parts.join(' · ')} · 불러온 시각 ${new Date().toLocaleTimeString('ko-KR')}` : '할 일 파일을 불러오면 현재 상태를 보여 줍니다.';
+}
+
+// 파일 이름과 내용으로 어느 파일인지 판단
+async function accept(files) {
+  const msgs = [];
+  for (const f of files) {
+    const text = await f.text();
+    const rec = { text, name: f.name, modified: f.lastModified };
+    if (/완료/.test(f.name) || (!/할일|할 일/.test(f.name) && /-\s*\[[xX]\]/.test(text) && !/-\s*\[ \]/.test(text))) state.done = rec;
+    else if (/-\s*\[ \]/.test(text) || /할일|할 일/.test(f.name)) state.todo = rec;
+    else msgs.push(`${f.name}: 할 일이나 완료 항목을 찾지 못했어요.`);
+  }
+  if (!state.todo) msgs.push('환경구축-할일.md도 함께 골라 주세요.');
+  $('msg').textContent = msgs.join(' ');
+  render();
+}
+
+// Chrome·Edge: 파일 열기 창으로 고르면 다음부터 '다시 읽기' 한 번으로 새로 읽음
+const supportsFS = 'showOpenFilePicker' in window;
+const DB = 'env-dashboard', STORE = 'handles';
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => { const tx = r.result.transaction(STORE, mode); const q = fn(tx.objectStore(STORE)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+    r.onerror = () => rej(r.error);
+  });
+}
+async function readHandles() {
+  const files = [];
+  for (const h of handles) {
+    if ((await h.queryPermission({ mode: 'read' })) !== 'granted' && (await h.requestPermission({ mode: 'read' })) !== 'granted') continue;
+    files.push(await h.getFile());
+  }
+  if (files.length) await accept(files); else $('msg').textContent = '파일 읽기를 허락하지 않아서 읽지 못했어요.';
+}
+
+$('pick').onclick = async () => {
+  if (!supportsFS) return $('file').click();
+  try {
+    handles = await window.showOpenFilePicker({ multiple: true, types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md'] } }] });
+    try { await idb('readwrite', s => s.put(handles, 'last')); } catch (e) {}
+    $('reload').hidden = false;
+    await readHandles();
+  } catch (e) { if (e.name !== 'AbortError') $('file').click(); }
+};
+$('reload').onclick = () => handles && readHandles();
+$('onlyNew').onclick = () => {
+  const on = document.body.classList.toggle('only-new');
+  $('onlyNew').textContent = on ? '전체 보기' : '새것만 보기';
+};
+$('file').onchange = e => accept([...e.target.files]);
+
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); accept([...e.dataTransfer.files]); });
+
+// 지난번에 고른 파일이 기억되어 있으면 '다시 읽기' 버튼을 보여 줌 (읽기는 버튼을 누를 때만)
+if (supportsFS) idb('readonly', s => s.get('last')).then(h => { if (h && h.length) { handles = h; $('reload').hidden = false; } }).catch(() => {});
+// 같은 폴더의 data.js(build-data.js가 만듦)가 있으면 열자마자 불러옵니다. 파일을 직접 고르면 그것이 우선합니다.
+if (window.ENV_DATA && window.ENV_DATA.todo) {
+  state.todo = window.ENV_DATA.todo; state.done = window.ENV_DATA.done || null;
+  $('msg').textContent = `자동으로 불러왔어요 (데이터 생성 ${new Date(window.ENV_DATA.generatedAt).toLocaleString('ko-KR')}). 목록을 바꿨다면 build-data.js를 다시 실행하거나, 파일을 직접 골라 주세요.`;
+  $('msg').style.color = 'var(--muted)';
+}
+render();
+</script>
+</body>
+</html>
