@@ -27,6 +27,7 @@ const data = {
   todo: read(root, '환경구축-할일.md'),
   done: read(root, '완료기록.md'),
   sites: read(root, '학습한-사이트.md'),
+  prompts: read(root, '스킬-적용-프롬프트.md'),
   changelog: read(__dirname, 'CHANGELOG.md'),
   version,
   thumbs,
