@@ -13,12 +13,18 @@ const verPath = path.join(__dirname, 'version.json');
 const version = JSON.parse(fs.readFileSync(verPath, 'utf8'));
 version.dataBuild = (version.dataBuild || 0) + 1;   // 대시보드 쓰기가 성공한 뒤에만 version.json에 저장합니다
 
+// thumbs 폴더의 <영상ID>.jpg를 페이지 안에 넣어서 폴더나 인터넷 없이도 썸네일이 보이게 합니다.
+const thumbs = {};
+const tdir = path.join(__dirname, 'thumbs');
+if (fs.existsSync(tdir)) for (const f of fs.readdirSync(tdir)) { const m = f.match(/^([\w-]{11})\.jpg$/); if (m) thumbs[m[1]] = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(tdir, f)).toString('base64'); }
+
 const data = {
   todo: read(root, '환경구축-할일.md'),
   done: read(root, '완료기록.md'),
   sites: read(root, '학습한-사이트.md'),
   changelog: read(__dirname, 'CHANGELOG.md'),
   version,
+  thumbs,
   generatedAt: Date.now(),
 };
 // <script> 안에 넣어도 안전하도록 <를 이스케이프합니다.
