@@ -18,6 +18,11 @@ const thumbs = {};
 const tdir = path.join(__dirname, 'thumbs');
 if (fs.existsSync(tdir)) for (const f of fs.readdirSync(tdir)) { const m = f.match(/^([\w-]{11})\.jpg$/); if (m) thumbs[m[1]] = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(tdir, f)).toString('base64'); }
 
+// sources 폴더의 NN-summary.md를 영상 번호(SN)별로 넣어서 대시보드에서 요약을 볼 수 있게 합니다.
+const summaries = {};
+const sdir = path.join(root, 'sources');
+if (fs.existsSync(sdir)) for (const f of fs.readdirSync(sdir)) { const m = f.match(/^(\d+)-summary\.md$/); if (m) summaries['S' + Number(m[1])] = read(sdir, f); }
+
 const data = {
   todo: read(root, '환경구축-할일.md'),
   done: read(root, '완료기록.md'),
@@ -25,6 +30,7 @@ const data = {
   changelog: read(__dirname, 'CHANGELOG.md'),
   version,
   thumbs,
+  summaries,
   generatedAt: Date.now(),
 };
 // <script> 안에 넣어도 안전하도록 <를 이스케이프합니다.
