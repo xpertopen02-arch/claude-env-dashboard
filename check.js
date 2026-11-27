@@ -39,7 +39,8 @@ try {
   const sources = { todo: [root, '환경구축-할일.md'], done: [root, '완료기록.md'], sites: [root, '학습한-사이트.md'], prompts: [root, '스킬-적용-프롬프트.md'], changelog: [dir, 'CHANGELOG.md'] };
   for (const [k, [d, name]] of Object.entries(sources)) {
     const p = path.join(d, name);
-    if (data[k] && fs.existsSync(p) && fs.readFileSync(p, 'utf8') !== data[k].text) fail(`대시보드 데이터가 ${name}보다 예전이에요. node build-data.js 를 실행하세요.`);
+    // 줄바꿈 방식(CRLF/LF)만 다른 것은 같은 내용으로 봅니다. Git이 파일을 다시 쓰면서 바꿀 수 있습니다.
+    if (data[k] && fs.existsSync(p) && lines(fs.readFileSync(p, 'utf8')).join('\n') !== lines(data[k].text).join('\n'))fail(`대시보드 데이터가 ${name}보다 예전이에요. node build-data.js 를 실행하세요.`);
   }
 
   // 5) 버전: version.json, 페이지에 넣은 버전, 변경 기록
